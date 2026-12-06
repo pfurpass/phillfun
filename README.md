@@ -1,6 +1,6 @@
 # ◈ AETHER-CORE
 
-**Silicon-Chaos Harvester × Chronos-VM – ein Labor für Hardware-Zufall und zeitumkehrbares Rechnen**
+**Silicon-Chaos Harvester × Chronos-VM - ein Labor für Hardware-Zufall und zeitumkehrbares Rechnen**
 
 Live unter **https://phillipf.isroot.in**
 
