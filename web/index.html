@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#04070a">
+  <meta name="description" content="AETHER-CORE – Silicon-Chaos Harvester × Chronos-VM: Hardware-Entropie und zeitumkehrbare Berechnung live.">
+  <title>AETHER-CORE · Silicon-Chaos × Chronos-VM</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="logo"><span class="glyph">◈</span> AETHER<span class="dim">-CORE</span></div>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="chaos" role="tab"><span class="num">01</span> Silicon-Chaos Lab</button>
+      <button class="tab-btn" data-tab="vm" role="tab"><span class="num">02</span> Chronos-VM Lab</button>
+      <button class="tab-btn" data-tab="fusion" role="tab"><span class="num">03</span> Fusion-Mode</button>
+    </nav>
+    <div class="status">
+      <span id="stConn" class="led off" title="Verbindung">LINK</span>
+      <span id="stSelftest" class="badge">SELFTEST …</span>
+      <span class="readout">ENTROPIE <b id="stRate">–</b></span>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================ TAB 1 ============================ -->
+    <section id="tab-chaos" class="tab active">
+      <div class="grid chaos-grid">
+        <article class="panel scope-panel">
+          <h2>RDTSC-Jitter · Oszilloskop <small id="scopeInfo"></small></h2>
+          <canvas id="scope" class="scope" width="1200" height="300"></canvas>
+          <div class="readouts">
+            <div><label>Median</label><b id="jMed">–</b></div>
+            <div><label>P2 … P98</label><b id="jRange">–</b></div>
+            <div><label>≈ Nanosekunden</label><b id="jNs">–</b></div>
+            <div><label>Samples/s</label><b id="jRate">–</b></div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <h2>Core-Race · Cache-Line-Besitz</h2>
+          <p class="hint">Wer hielt die umkämpfte 64-Byte-Line im Moment des Zurücklesens?</p>
+          <div class="race">
+            <div class="race-row"><span id="coreALabel">Kern A</span><div class="bar"><i id="raceA"></i></div><b id="racePctA">–</b></div>
+            <div class="race-row"><span id="coreBLabel">Kern B</span><div class="bar b"><i id="raceB"></i></div><b id="racePctB">–</b></div>
+          </div>
+          <canvas id="raceHist" class="mini" width="600" height="110"></canvas>
+          <p class="hint" id="pinNote"></p>
+        </article>
+
+        <article class="panel">
+          <h2>Entropie-Analyse</h2>
+          <div class="meter"><label>Rohstrom <small>(Jitter-Parität ⊕ Race-Bit)</small></label><div class="mbar"><i id="mRaw"></i></div><b id="vRaw">–</b></div>
+          <div class="meter"><label>nach Von-Neumann</label><div class="mbar"><i id="mVn"></i></div><b id="vVn">–</b></div>
+          <div class="meter"><label>Ausgabe <small>(SHA3-512, Byte-Entropie/8)</small></label><div class="mbar"><i id="mOut"></i></div><b id="vOut">–</b></div>
+          <div class="kv">
+            <span>Ausgaberate</span><b id="eRate">–</b>
+            <span>Rohbits gesamt</span><b id="eRaw">–</b>
+            <span>VN-Bits gesamt</span><b id="eVn">–</b>
+            <span>Ausgabe gesamt</span><b id="eOut">–</b>
+            <span>Pool</span><b id="ePool">–</b>
+          </div>
+        </article>
+
+        <article class="panel">
+          <h2>True-RNG</h2>
+          <div class="btn-row">
+            <button class="btn" data-rng="16">16 B</button>
+            <button class="btn" data-rng="32">32 B</button>
+            <button class="btn" data-rng="64">64 B</button>
+            <button class="btn" data-rng="256">256 B</button>
+            <button class="btn" data-rng="1024">1 KB</button>
+          </div>
+          <pre id="rngOut" class="hexout">Noch nichts erzeugt.</pre>
+          <div class="btn-row"><span id="rngMeta" class="hint"></span><button id="rngCopy" class="btn ghost small">Kopieren</button></div>
+        </article>
+
+        <article class="panel">
+          <h2>Silicon-ID · Fingerprint</h2>
+          <div class="kv wide">
+            <span>Prozessor</span><b id="fpBrand">–</b>
+            <span>Signatur</span><b id="fpSig">–</b>
+            <span>Silicon-ID</span><code id="fpId" class="mono-break">–</code>
+            <span>Timing-Signatur</span><code id="fpTiming" class="mono-break">–</code>
+            <span>Timing-Stabilität</span><b id="fpStab">–</b>
+          </div>
+          <table class="timing"><tbody id="fpTable"></tbody></table>
+          <details class="fine"><summary>CPUID-Details</summary><ul id="fpDetails"></ul></details>
+        </article>
+
+        <article class="panel">
+          <h2>Silicon-Vault · AES-256-GCM <small>Key-ID <span id="vaultKey">–</span></small></h2>
+          <label class="lbl" for="vaultPlain">Klartext</label>
+          <textarea id="vaultPlain" rows="3" maxlength="16000" placeholder="Nachricht, die nur dieser Prozessor wieder lesen kann …"></textarea>
+          <div class="btn-row"><button id="vaultEnc" class="btn primary">Verschlüsseln ▸</button></div>
+          <label class="lbl" for="vaultCipher">Vault-Block (Base64)</label>
+          <textarea id="vaultCipher" rows="3" spellcheck="false" placeholder="QUMB…"></textarea>
+          <div class="btn-row"><button id="vaultDec" class="btn">◂ Entschlüsseln</button><button id="vaultCopy" class="btn ghost small">Kopieren</button></div>
+          <pre id="vaultOut" class="vault-out"></pre>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================ TAB 2 ============================ -->
+    <section id="tab-vm" class="tab">
+      <div class="grid vm-grid">
+        <article class="panel editor-panel">
+          <h2>Assembler <small id="asmInfo"></small></h2>
+          <div class="btn-row" id="exampleBtns"></div>
+          <div class="editor">
+            <div class="gutter" id="gutter"></div>
+            <div class="code-wrap">
+              <div class="pc-line" id="pcLine"></div>
+              <div class="err-line" id="errLine"></div>
+              <textarea id="src" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off"></textarea>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="btnAsm" class="btn primary">Assemblieren &amp; laden</button>
+            <span id="asmStatus" class="hint"></span>
+          </div>
+          <details class="fine isa">
+            <summary>Befehlssatz (alle Befehle bijektiv)</summary>
+            <table>
+              <tr><td>ADD/SUB/XOR Rd, Rs</td><td>Rd ±/⊕= Rs (Rd ≠ Rs)</td></tr>
+              <tr><td>ADDI/SUBI/XORI Rd, k</td><td>mit Konstante</td></tr>
+              <tr><td>MULI Rd, k</td><td>Rd ·= k (k ungerade → invertierbar mod 2⁶⁴)</td></tr>
+              <tr><td>ROL/ROR Rd, k · ROLR/RORR Rd, Rs</td><td>Rotation</td></tr>
+              <tr><td>NOT/NEG Rd · SWAP Ra, Rb</td><td>selbstinvers</td></tr>
+              <tr><td>MEM_XOR/MEM_ADD/MEM_SUB Rv, Ra</td><td>mem[Ra] ⊕/±= Rv</td></tr>
+              <tr><td>MEM_SWAP Rd, Ra</td><td>Rd ↔ mem[Ra]</td></tr>
+              <tr><td>FEISTEL Rd, Rx, Rk</td><td>Rd ⊕= F(Rx, Rk)</td></tr>
+              <tr><td>ENTROPY_INJECT Rd</td><td>Rd ⊕= RS; RS ← xorshift(RS)</td></tr>
+              <tr><td>label: LBL_PAIR Ra, Rb</td><td>Sprungziel; rückwärts: Ra ≠ Rb ⇒ kam per Sprung</td></tr>
+              <tr><td>JNE_PAIR Ra, Rb, label</td><td>springt, wenn Ra ≠ Rb</td></tr>
+              <tr><td>.ascii / .hex / .u64 ADDR …</td><td>Speicher-Initialisierung</td></tr>
+            </table>
+          </details>
+        </article>
+
+        <div class="vm-side">
+          <article class="panel">
+            <h2>Takt-Steuerung <small class="zero">Verlaufsspeicher: <b>0 Byte</b></small></h2>
+            <div class="clock">
+              <div><label>TAKT</label><b id="vmCycle">0</b><span class="dim"> / <span id="vmMax">0</span></span></div>
+              <div><label>PC</label><b id="vmPc">0</b></div>
+              <div><label>ZEILE</label><b id="vmLine">–</b></div>
+              <div><label>STATUS</label><b id="vmState">–</b></div>
+            </div>
+            <div class="btn-row steps">
+              <button class="btn" data-step="-10000">−10.000</button>
+              <button class="btn" data-step="-1">−1</button>
+              <button class="btn" data-step="1">+1</button>
+              <button class="btn" data-step="10000">+10.000</button>
+            </div>
+            <div class="btn-row steps">
+              <button class="btn" id="vmRew">◂◂ Rückwärts</button>
+              <button class="btn" id="vmPause">❚❚</button>
+              <button class="btn" id="vmPlay">Vorwärts ▸▸</button>
+              <select id="vmSpeed" title="Takte pro Sekunde">
+                <option value="30">30 T/s</option>
+                <option value="300">300 T/s</option>
+                <option value="3000" selected>3.000 T/s</option>
+                <option value="30000">30.000 T/s</option>
+                <option value="300000">300.000 T/s</option>
+              </select>
+            </div>
+            <label class="lbl">Time-Scrubber</label>
+            <input id="vmScrub" class="scrub" type="range" min="0" max="0" value="0" step="1">
+            <p id="vmFault" class="fault"></p>
+          </article>
+
+          <article class="panel">
+            <h2>Register</h2>
+            <div class="regs" id="regs"></div>
+          </article>
+
+          <article class="panel">
+            <h2>Speicher · 64 KB <small>Heatmap (1 Zelle = 64 Byte, Helligkeit = gesetzte Bits)</small></h2>
+            <div class="mem-wrap">
+              <canvas id="heat" class="heat" width="256" height="256"></canvas>
+              <pre id="hexdump" class="hexdump"></pre>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ TAB 3 ============================ -->
+    <section id="tab-fusion" class="tab">
+      <div class="grid fusion-grid">
+        <article class="panel">
+          <h2>Silicon → Chronos <small>Silicon-Seeded Reversible Execution</small></h2>
+          <ol class="flow">
+            <li><b>Harvester</b> liefert 64 Bit echte Entropie → <code>R_SILICON</code></li>
+            <li><code>ENTROPY_INJECT</code> zieht daraus den Schlüssel (R13, R14)</li>
+            <li>≈ 50.000 Takte reversible Feistel-Chiffre über deinen Text</li>
+            <li>Zurückspulen = Entschlüsseln – ohne Log, ohne Snapshot</li>
+          </ol>
+          <label class="lbl" for="fusionText">Eingabe <small id="fusionBytes">0 / 256 Byte</small></label>
+          <textarea id="fusionText" rows="3">Geheimnis aus dem Silizium – die Zeit läuft rückwärts.</textarea>
+          <div class="btn-row">
+            <button id="fusionGo" class="btn primary">⚡ Silizium-Schlüssel laden &amp; verschlüsseln</button>
+          </div>
+          <div class="kv wide" id="fusionMeta">
+            <span>R_SILICON-Seed</span><code id="fSeed">–</code>
+            <span>Blöcke × Runden</span><b id="fShape">–</b>
+            <span>Programmlänge</span><b id="fLen">–</b>
+          </div>
+        </article>
+
+        <article class="panel fusion-main">
+          <h2>Zeitachse <small id="fPhase">–</small></h2>
+          <div class="clock">
+            <div><label>TAKT</label><b id="fCycle">0</b><span class="dim"> / <span id="fMax">0</span></span></div>
+            <div><label>KLARTEXT-ÜBEREINSTIMMUNG</label><b id="fMatch">–</b></div>
+          </div>
+          <input id="fScrub" class="scrub big" type="range" min="0" max="0" value="0" step="1" disabled>
+          <div class="btn-row steps">
+            <button class="btn" id="fRew" disabled>◂◂ Zurückspulen</button>
+            <button class="btn" id="fPause" disabled>❚❚</button>
+            <button class="btn" id="fPlay" disabled>Vorwärts ▸▸</button>
+          </div>
+          <div class="cells" id="fCells"></div>
+          <label class="lbl">Speicher als Text</label>
+          <pre id="fText" class="ftext"></pre>
+        </article>
+
+        <article class="panel">
+          <h2>Schlüssel- &amp; Datenregister</h2>
+          <div class="regs small" id="fRegs"></div>
+          <details class="fine"><summary>Generiertes Programm</summary><pre id="fSrc" class="src-view"></pre></details>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>phillipf.isroot.in · AETHER-CORE</span>
+    <span id="footSelftest"></span>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

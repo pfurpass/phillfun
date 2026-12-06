@@ -1,0 +1,15 @@
+services:
+  aether-core:
+    build: .
+    image: aether-core:latest
+    container_name: aether-core
+    restart: unless-stopped
+    network_mode: host          # wie die übrigen Dienste: lauscht nur auf 127.0.0.1:5100, Caddy davor
+    init: true
+    environment:
+      - AETHER_HOST=127.0.0.1
+      - AETHER_PORT=5100
+    volumes:
+      - ./data:/data            # enthält nur vault.seed (32 Byte, 0600)
+    # Die Racer-Threads werden per sched_setaffinity gepinnt; ohne cpuset-Beschränkung
+    # stehen alle Host-Kerne zur Verfügung. Kein privileged/cap_add nötig.
